@@ -8,7 +8,7 @@ test('初期画面、素材画像、4画面切替、ビューポート内表示'
   await page.goto('/');await expect(page.locator('html')).toHaveAttribute('data-game-ready','true');
   await expect(page).toHaveTitle('星灯りの旅団 | Starlight Chronicle');
   await expect(page.locator('#location')).toHaveText('風そよぐ草原');
-  await expect(page.locator('#location')).toBeHidden();
+  await expect(page.locator('.arena #location')).toBeVisible();
   await expect(page.locator('.scene-description')).toHaveCount(0);
   await expect(page.locator('.command .field-message #latestLog')).toBeVisible();
   const panel=await page.locator('.command').boundingBox();

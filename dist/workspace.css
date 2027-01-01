@@ -1789,6 +1789,23 @@ button.party-member:is(:hover, :focus-visible) .ally-target-marker {
 .adventure-layout #actions button:hover:not(:disabled) {
   background: #53694b;
 }
+/* ボスに挑めない理由。ボタン全体の半透明をやめて、理由だけを読める濃さにする。 */
+.adventure-layout #actions button:disabled:has(.command-note) {
+  opacity: 1;
+  color: #76827f;
+  border-color: #4d5350;
+  background: #1a262b;
+  box-shadow: none;
+}
+.command-note {
+  display: block;
+  margin-top: 2px;
+  font:
+    500 11px/1.25 'Noto Sans JP',
+    sans-serif;
+  color: #d6c79c;
+  text-wrap: balance;
+}
 .adventure-layout .field-message {
   position: relative;
   inset: auto;

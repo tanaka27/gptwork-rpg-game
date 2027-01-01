@@ -9,6 +9,13 @@
 
 2026-11-19の後半（5段階化・配信画像・キャッシュ・年齢と性別）の記録は[2026-11-19の変更履歴（後半）](docs/history/2026-11-19-to-11-19-assets-demographics-changelog.md)、前半の記録は[2026-11-19の変更履歴（前半）](docs/history/2026-11-19-to-11-19-changelog.md)、[2026-11-19の変更履歴（段階2・3）](docs/history/2026-11-19-to-11-19-gear-changelog.md)、[2026-11-19の変更履歴（段階4・5と戦闘メッセージ）](docs/history/2026-11-19-to-11-19-stage4-5-changelog.md)に、2026-11-14〜11-18の記録は[2026-11-14〜11-18の変更履歴](docs/history/2026-11-14-to-11-18-changelog.md)に、2026-11-13の記録は[2026-11-13の変更履歴](docs/history/2026-11-13-to-11-13-changelog.md)に、2026-11-11〜11-12の記録は[2026-11-11〜11-12の変更履歴](docs/history/2026-11-11-to-11-12-changelog.md)と[2026-11-11の変更履歴](docs/history/2026-11-11-to-11-11-changelog.md)に、2026-11-10以前の記録は[2026-11-04〜11-10の変更履歴](docs/history/2026-11-04-to-11-10-changelog.md)（大きいので通常の作業では開かない）にあります。
 
+## 2027-01-01 — 遊び方の表示位置・現在地の名前・ボスに挑めない理由
+
+- 「遊び方」を先頭から表示するよう修正。探索地でも現在地の名前を表示し、「ボスに挑む」に挑めない理由（あと◯体・ボスのいる地点名・撃破済み）を表示（[設計書](docs/history/plans/2027-01-01-field-guidance.md)）。
+- ボスに挑む条件、セーブ形式、公開定義、DB schemaは変更なし。
+- `npm test` と全E2E 158件（PC/スマホ相当幅）に成功。スクリーンショットを目視。iOS/Android実機は未確認。
+- GitHub `main` へpush。Sitesは未反映。
+
 ## 2027-01-01 — PCだけで動く版（Node.js + SQLite）
 
 - `start-windows.bat` / `start-mac.command` / `npm start` でサーバーとブラウザを起動し、Sitesなしで遊べるようにした。外部のnpmパッケージは不要で、フォントも同梱してオフラインで動く（[設計書](docs/history/plans/2027-01-01-local-pc.md)）。

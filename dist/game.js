@@ -569,16 +569,27 @@ function btn(text, action, sub = '', disabled = false) {
   text = text.replace(/^[⚔✧♧♢☽⚒⌖♜]\s*/, '');
   return `<button data-action="${action}" ${disabled ? 'disabled' : ''}>${text}${sub ? `<small>${sub === '10 G / FULL HEAL' ? '10 G · 全回復' : sub}</small>` : ''}</button>`;
 }
+// 今の場所でボスに挑めない理由。挑めるときは空文字を返す。
+function bossBlockedReason() {
+  const zone = state.zone,
+    remaining = zones[zone].kills - state.kills[zone];
+  if (state.cleared[zone]) return '撃破済み';
+  if (remaining > 0) return `あと${remaining}体`;
+  if (currentNode().boss) return '';
+  const place = mapNodes.find(n => n.zone === zone && n.boss);
+  return place ? `${place.name}へ` : 'ボスの地点へ';
+}
 function render(persist = true) {
   GameRules.normalizeGear(state, GameData);
   finishTravel();
   $('reset').disabled = busy;
   const e = state.enemy,
     z = zones[state.zone],
-    journey = state.journey;
+    journey = state.journey,
+    bossNote = bossBlockedReason();
   const inTown = state.village && !e && !journey,
     hideRestMessage = inTown && state.log[0] === '宿屋でひと休み。HP・MPが全回復！';
-  $('location').hidden = !inTown;
+  $('location').hidden = !!e || !!journey;
   $('fieldMessage').hidden = hideRestMessage;
   $('latestLog').textContent = hideRestMessage ? '' : state.log[0] || '草原で冒険を始めよう。';
   $('attributes').innerHTML =
@@ -635,10 +646,10 @@ function render(persist = true) {
           btn('⌖ 移動先', 'routes', 'TRAVEL')
         : btn('⚔ 探索する', 'explore', 'EXPLORE') +
           btn(
-            '♜ ボスに挑む',
+            '♜ ボスに挑む' + (bossNote ? `<span class="command-note">${bossNote}</span>` : ''),
             'boss',
-            'BOSS',
-            !currentNode().boss || state.kills[state.zone] < z.kills || state.cleared[state.zone]
+            '',
+            !!bossNote
           ) +
           btn('♧ 回復する', 'items', 'RECOVER') +
           btn('⌖ 移動先', 'routes', 'TRAVEL');
@@ -1034,7 +1045,7 @@ function itemRow(a, desc, button, secondary = '') {
 function startBattle(boss = false, travelEncounter = false, exploration = false) {
   if (state.enemy || state.village || busy || (state.journey && (!travelEncounter || boss))) return false;
   const z = state.zone;
-  if (boss && (!currentNode().boss || state.kills[z] < zones[z].kills || state.cleared[z])) return false;
+  if (boss && bossBlockedReason()) return false;
   state.enemy = GameRules.enemy(GameData, z, boss);
   if (exploration) state.adventurerState = AdventurerRules.recordExploration(state.adventurerState, mapNodes);
   state.battleContent = JSON.parse(JSON.stringify(GameData));
@@ -1209,7 +1220,11 @@ function modal(title, body) {
   document.querySelector?.('.utility-menu')?.removeAttribute('open');
   $('closeModal').textContent = '閉じる';
   $('modalContent').innerHTML = `<h2>${title}</h2><p>${body}</p>`;
-  $('modal').showModal();
+  const dialog = $('modal');
+  dialog.showModal();
+  // 長い文章では、開いたときに末尾の「閉じる」へ自動でフォーカスが移って下へ送られるため、先頭から読めるようにする。
+  if (dialog.scrollHeight > dialog.clientHeight) dialog.focus({ preventScroll: true });
+  dialog.scrollTo({ top: 0, behavior: 'instant' });
 }
 function action(a) {
   if (busy) return;
