@@ -91,6 +91,11 @@ for (const boss of bossMonsters) {
     await page.evaluate(({ node, index }) => {
       state.node = node;
       state.zone = index;
+      // ボスに挑む頃のレベルにして、操作の順番が来る前に倒れないようにする
+      state.lv = [3, 7, 10][index];
+      state.hp = maxhp();
+      state.mp = maxmp();
+      state.companions.forEach((ally, i) => Object.assign(ally, { hp: allyStats(i + 1).maxHP, mp: allyStats(i + 1).maxMP }));
       state.kills = zones.map(area => area.kills);
       state.cleared = [false, false, false];
       state.enemy = null;

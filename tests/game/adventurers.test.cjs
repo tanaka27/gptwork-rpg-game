@@ -36,7 +36,7 @@ exploration.run("state.enemy=null;action('explore')");
 assert.equal(exploration.run('state.adventurerState.explorationProgress'), 0);
 assert.equal(exploration.run('state.adventurerState.tick'), 1);
 const boss = boot();
-boss.run("state.node='crossing';state.cleared[0]=false;state.kills[0]=4;action('boss')");
+boss.run("state.node='crossing';state.cleared[0]=false;state.kills[0]=zones[0].kills;action('boss')");
 assert.equal(boss.run('state.adventurerState.explorationProgress'), 0, 'boss entry is not a normal exploration');
 
 // Travel selection does not tick; each valid step does, including the arrival step.
