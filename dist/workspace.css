@@ -2873,3 +2873,48 @@ button.party-member:is(:hover, :focus-visible) .ally-target-marker {
   font-size: 12px;
   color: var(--muted);
 }
+
+/* 戦闘の自動送りの速さ。フィールド右上に重ね、敵や味方の配置は変えない。 */
+.adventure-layout #battleSpeed {
+  position: absolute;
+  z-index: 7;
+  top: 8px;
+  right: 8px;
+  min-width: 76px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font:
+    500 13px 'Noto Sans JP',
+    sans-serif;
+  background: #101820d9;
+}
+.adventure-layout #battleSpeed[hidden] {
+  display: none;
+}
+.adventure-layout #battleSpeed[aria-pressed='true'] {
+  border-color: #c9b481;
+  color: #f5e5ac;
+}
+
+/* 敵は1〜4体。1体の幅は4体のときと同じにし、少ないときは中央へ寄せる。 */
+.adventure-layout #enemy:has(.enemy-unit) {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+}
+.adventure-layout #enemy .enemy-unit {
+  flex: 0 1 25%;
+}
+@media (max-height: 680px) {
+  .adventure-layout #battleSpeed {
+    top: 4px;
+    right: 4px;
+    min-height: 36px;
+  }
+}
+/* 横向きの低い画面では、敵の名前と重ならないよう右側をボタンのために空ける。 */
+@media (max-height: 540px) and (min-width: 600px) {
+  .adventure-layout:has(#battleSpeed:not([hidden])) #enemy:has(.enemy-unit) {
+    right: 88px;
+  }
+}

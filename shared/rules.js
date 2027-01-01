@@ -93,6 +93,10 @@
     const template = boss ? data.monsters.find(e => e.id === area.bossId) : pool[Math.floor(rng() * pool.length)];
     return { ...template, hp: template.hp, max: template.hp, boss: !!boss };
   }
+  // 通常戦に出る敵の数（1〜4体、等確率）。ボス戦は常に4体。
+  function encounterSize(rng = Math.random) {
+    return 1 + Math.floor(rng() * 4);
+  }
   function loot(data, enemy, zone) {
     const template = data.monsters.find(e => e.id === enemy.id || e.name === enemy.name);
     const fallback = data.monsters.find(e => e.zoneId === data.zones[zone].id);
@@ -778,6 +782,7 @@
     skillOwnerIndex,
     skillsForCharacter,
     enemy,
+    encounterSize,
     loot,
     effectAmount,
     skillResult,

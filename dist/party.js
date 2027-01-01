@@ -207,9 +207,33 @@ function renderMessageMode() {
   $('messageMode').textContent = 'メッセージ送り：' + (auto ? '自動' : '手動');
   $('messageMode').ariaPressed = String(auto);
   $('messageNext').textContent = auto ? '自動で進みます（タップで次へ）▾' : 'クリック / タップで次へ ▾';
+  renderBattleSpeed();
+}
+// 自動送りの速さ。手動送りでは使わないため、戦闘中かつ自動送りのときだけ切り替えボタンを出す。
+const battleSpeedKey = 'starlight-rpg-battle-speed';
+function battleSpeed() {
+  try {
+    return localStorage.getItem(battleSpeedKey) === '2' ? 2 : 1;
+  } catch {
+    return 1;
+  }
+}
+function toggleBattleSpeed() {
+  try {
+    localStorage.setItem(battleSpeedKey, battleSpeed() === 2 ? '1' : '2');
+  } catch {}
+  renderBattleSpeed();
+  // 表示中のメッセージにも、切り替えた速さをすぐ反映する。
+  if (battleMessageTimer) scheduleAutoAdvance();
+}
+function renderBattleSpeed() {
+  const fast = battleSpeed() === 2;
+  $('battleSpeed').hidden = !state.enemy || !messageAutoAdvance();
+  $('battleSpeed').textContent = '速さ ×' + (fast ? 2 : 1);
+  $('battleSpeed').ariaPressed = String(fast);
 }
 function battleMessageDelay(message) {
-  return Math.min(2600, 900 + 30 * String(message).length);
+  return Math.min(2600, 900 + 30 * String(message).length) / battleSpeed();
 }
 // 行動の宣言は保留し、続く結果のメッセージと1件にまとめる。
 function announce(message) {
@@ -233,6 +257,13 @@ function advanceBattleMessage() {
   battleMessageText = null;
   resolve();
 }
+function scheduleAutoAdvance() {
+  clearTimeout(battleMessageTimer);
+  const current = battleMessageResolve;
+  battleMessageTimer = setTimeout(() => {
+    if (battleMessageResolve === current) advanceBattleMessage();
+  }, battleMessageDelay(battleMessageText));
+}
 // メッセージを1件出すたびに通し番号を増やし、メッセージ欄の data-message-seq に出す（同じ文が続いても進んだと分かる）。
 function waitForBattleMessage(message) {
   battleMessageText = message;
@@ -241,12 +272,7 @@ function waitForBattleMessage(message) {
   return new Promise(resolve => {
     battleMessageResolve = resolve;
     render(false);
-    if (messageAutoAdvance()) {
-      const current = resolve;
-      battleMessageTimer = setTimeout(() => {
-        if (battleMessageResolve === current) advanceBattleMessage();
-      }, battleMessageDelay(message));
-    }
+    if (messageAutoAdvance()) scheduleAutoAdvance();
   });
 }
 async function showBattleMessages() {
@@ -261,7 +287,7 @@ $('fieldMessage').onclick = advanceBattleMessage;
 $('screen-adventure').addEventListener(
   'click',
   event => {
-    if (!battleMessageResolve) return;
+    if (!battleMessageResolve || event.target.closest?.('#battleSpeed')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     advanceBattleMessage();
@@ -374,6 +400,7 @@ function renderAdventureLayout() {
   if (arena) screen.style.setProperty('--party-height', party.getBoundingClientRect().height + 'px');
 }
 globalThis.addEventListener?.('resize', renderAdventureLayout);
+$('battleSpeed').onclick = toggleBattleSpeed;
 $('messageMode').onclick = () => setMessageAutoAdvance(!messageAutoAdvance());
 renderMessageMode();
 function renderSkillMenu() {
@@ -717,9 +744,13 @@ startBattle = function (boss = false, travelEncounter = false) {
   state.debuffs = [];
   damagePopups = [];
   const first = state.enemy;
+  // 2体目以降はエリアの魔物表の先頭3種から重複なく選び、表の順に並べる。
+  const others = [0, 1, 2],
+    size = boss ? 4 : GameRules.encounterSize();
+  while (others.length > size - 1) others.splice(Math.floor(Math.random() * others.length), 1);
   state.enemies = [
     first,
-    ...Array.from({ length: 3 }, (_, i) => {
+    ...others.map(i => {
       const e = bestiary[state.zone][i % bestiary[state.zone].length];
       return { ...e, hp: e.hp, max: e.hp, boss: false };
     }),
@@ -763,6 +794,7 @@ render = function (persist = true) {
       skillMenuMode = 'commands';
     }
   }
+  renderBattleSpeed();
   renderCharacterScreen();
   const pendingDetailSkill = skillMenuMode === 'detail' ? activeSkill(pendingSkill?.id) : null;
   const healingSkill = busy
@@ -1294,7 +1326,7 @@ resetAdventure = function () {
 };
 $('help').addEventListener('click', () => {
   $('modalContent').innerHTML +=
-    '<p>旅団は最大4人、敵は最大4体。全員をコマンド操作できます。戦闘開始後は素早さ順に進み、各人の番で行動を選択します。能力・装備・HP・MPは個別、レベルと経験値は旅団共通です。もちものの操作する人物で、非戦闘の回復スキル使用者と装備対象を選べます。装備は1本ずつ所持し、旅団のレベルが装備レベル以上なら誰でも装着できます。1本を装着できるのは1人だけで、ほかの人が着けている装備を選ぶと互いの装備を交換します。装着していない装備は30本まで持てます。装備の一覧は並べ替え・絞り込みができ、詳細では装着中の装備との能力の差を確認できます。街では装着していない装備を、確認してから売却できます。防御は選択後からラウンド終了まで有効です。素早さが高い順に行動し、戦闘不能者は行動しません。戦闘メッセージ待ちでは、背景・暗いコマンド部分・メッセージ窓をクリック（タップ）して先へ進めます。行動の開始メッセージを送ると、その行動のダメージ・回復を反映します。結果のメッセージを送るまで次の行動には進みません。報酬もクリックして確認します。フォーカスしてEnter・スペースでも操作できます。非戦闘時の通常操作中と、戦闘中の各人のコマンド入力待ちでは、味方の状態欄をクリックするとステータスを確認できます。閉じる・Escで戻ります。敵の行動・味方の結果表示中は味方欄のクリックでも戦闘メッセージが進みます。スキル・道具の選択中には開きません。道具を選んだら味方の状態欄をクリックして使います。使用後も対象選択にとどまり、同じ道具を続けて使えます。戦闘中は次の味方の番まで再使用できません。満タン・戦闘不能の味方は対象外です。戻る・Escでは道具もターンも消費しません。「スキル」でコマンドを一覧へ切り替え、スキルの詳細を確認したらフィールドの敵または上部の味方をクリックして発動します。「戻る」でコマンドへ戻れます。選択のキャンセルではMP・ターンを消費しません。Lv.2で習得する特技「鼓舞」は戦闘中に味方1人の攻撃力を1.5倍にし、3ターン継続します。同じ効果は重ならず再使用で残数を更新。付与したターンは減らず、次のターン終了から減少します。画像上の剣↑と残数が目印で、ステータス詳細から効果を確認できます。攻撃力は補正後の値を表示し、上昇中は青、下降中は赤になります。戦闘終了・戦闘不能で解除されます。状態異常の「攻撃力ダウン」「守備力ダウン」は、リナ・ノエル（Lv.3）、ガルド・アステル（Lv.6）の弱体特技で敵にかけられます。月影の遺跡より先の一部の魔物とボスも、通常攻撃の代わりに味方へかけてくることがあります（3ターン目ごとの強攻撃のターンを除く）。同じ種類は重ならず、かけ直すと残りターンを更新します。赤い剣↓・盾↓と残数が目印で、敵の絵の上と味方の状態欄に表示されます。強化と同じくターン終了時に減り、戦闘終了・戦闘不能・撃破で解除されます。守備力が下がっている間はステータス詳細で赤く表示します。宿屋で全員回復します。</p>';
+    '<p>旅団は最大4人、敵は1〜4体（ボス戦は4体）。全員をコマンド操作できます。戦闘開始後は素早さ順に進み、各人の番で行動を選択します。能力・装備・HP・MPは個別、レベルと経験値は旅団共通です。もちものの操作する人物で、非戦闘の回復スキル使用者と装備対象を選べます。装備は1本ずつ所持し、旅団のレベルが装備レベル以上なら誰でも装着できます。1本を装着できるのは1人だけで、ほかの人が着けている装備を選ぶと互いの装備を交換します。装着していない装備は30本まで持てます。装備の一覧は並べ替え・絞り込みができ、詳細では装着中の装備との能力の差を確認できます。街では装着していない装備を、確認してから売却できます。防御は選択後からラウンド終了まで有効です。素早さが高い順に行動し、戦闘不能者は行動しません。戦闘メッセージ待ちでは、背景・暗いコマンド部分・メッセージ窓をクリック（タップ）して先へ進めます。行動の開始メッセージを送ると、その行動のダメージ・回復を反映します。結果のメッセージを送るまで次の行動には進みません。報酬もクリックして確認します。フォーカスしてEnter・スペースでも操作できます。非戦闘時の通常操作中と、戦闘中の各人のコマンド入力待ちでは、味方の状態欄をクリックするとステータスを確認できます。閉じる・Escで戻ります。敵の行動・味方の結果表示中は味方欄のクリックでも戦闘メッセージが進みます。スキル・道具の選択中には開きません。道具を選んだら味方の状態欄をクリックして使います。使用後も対象選択にとどまり、同じ道具を続けて使えます。戦闘中は次の味方の番まで再使用できません。満タン・戦闘不能の味方は対象外です。戻る・Escでは道具もターンも消費しません。「スキル」でコマンドを一覧へ切り替え、スキルの詳細を確認したらフィールドの敵または上部の味方をクリックして発動します。「戻る」でコマンドへ戻れます。選択のキャンセルではMP・ターンを消費しません。Lv.2で習得する特技「鼓舞」は戦闘中に味方1人の攻撃力を1.5倍にし、3ターン継続します。同じ効果は重ならず再使用で残数を更新。付与したターンは減らず、次のターン終了から減少します。画像上の剣↑と残数が目印で、ステータス詳細から効果を確認できます。攻撃力は補正後の値を表示し、上昇中は青、下降中は赤になります。戦闘終了・戦闘不能で解除されます。状態異常の「攻撃力ダウン」「守備力ダウン」は、リナ・ノエル（Lv.3）、ガルド・アステル（Lv.6）の弱体特技で敵にかけられます。月影の遺跡より先の一部の魔物とボスも、通常攻撃の代わりに味方へかけてくることがあります（3ターン目ごとの強攻撃のターンを除く）。同じ種類は重ならず、かけ直すと残りターンを更新します。赤い剣↓・盾↓と残数が目印で、敵の絵の上と味方の状態欄に表示されます。強化と同じくターン終了時に減り、戦闘終了・戦闘不能・撃破で解除されます。守備力が下がっている間はステータス詳細で赤く表示します。宿屋で全員回復します。</p>';
 });
 allies();
 render();

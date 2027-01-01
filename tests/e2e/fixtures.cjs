@@ -11,8 +11,11 @@ function allowExpectedRequestFailure(page,url){
 const test=base.extend({
  // 送り回数を数えるspecが多いため、戦闘メッセージは既定で手動送りにする。自動送りを確認するspecは test.use({messageMode:null}) などで変える。
  messageMode:['manual',{option:true}],
- browserDiagnostics:[async({context,messageMode},use,testInfo)=>{
+ // 通常戦の敵の数も既定で4体に固定する。ランダムな体数を確認するspecは test.use({encounterSize:null}) で外す。
+ encounterSize:[4,{option:true}],
+ browserDiagnostics:[async({context,messageMode,encounterSize},use,testInfo)=>{
   if(messageMode)await context.addInitScript(mode=>{try{if(!localStorage.getItem('starlight-rpg-message-mode'))localStorage.setItem('starlight-rpg-message-mode',mode);}catch{}},messageMode);
+  if(encounterSize)await context.addInitScript(size=>document.addEventListener('DOMContentLoaded',()=>{if(window.GameRules)GameRules.encounterSize=()=>size;}),encounterSize);
   const baseURL=testInfo.project.use.baseURL;
   if(!baseURL)throw new Error(`Project ${testInfo.project.name} needs a baseURL`);
   const appOrigin=new URL(baseURL).origin;

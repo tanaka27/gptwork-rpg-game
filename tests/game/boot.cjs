@@ -4,7 +4,7 @@ const vm = require('node:vm');
 // party.jsの自動進行（scheduleRound）を止めて読み込む。整形の差に左右されないよう正規表現で置換し、見つからなければ失敗させる。
 function withoutScheduledRound(source){const pattern=/function scheduleRound\(\)\s*\{\s*return partyRound\(\);?\s*\}/;if(!pattern.test(source))throw new Error('scheduleRound not found in dist/party.js');return source.replace(pattern,'function scheduleRound(){}');}
 const source = fs.readFileSync('dist/game.js', 'utf8');
-function boot(saved = null, party = false, manualMessages = false) {
+function boot(saved = null, party = false, manualMessages = false, encounterSize = 4) {
   const nodes = {}, storage = {};
   const node = () => ({innerHTML:'', textContent:'', disabled:false,
     addEventListener(){}, querySelectorAll(){return [];}, focus(){}, classList:{add(){}, remove(){}, toggle(){}}, showModal(){}, scrollTo(){}, close(){}, append(child){this.children??=[];this.children.push(child)}, scrollIntoView(){}});
@@ -18,6 +18,8 @@ function boot(saved = null, party = false, manualMessages = false) {
   vm.createContext(context);
   context.GameData=JSON.parse(fs.readFileSync('content/game.json','utf8'));
   for(const file of ['shared/content.js','shared/rules.js','shared/quests.js','shared/crafting.js','shared/adventurers.js','dist/storage.js'])vm.runInContext(fs.readFileSync(file,'utf8'),context);
+  // 通常戦の敵の数は既定で4体に固定する。ランダムな体数は encounter-size.test.cjs で確認する。
+  if(encounterSize)context.GameRules.encounterSize=()=>encounterSize;
   vm.runInContext(fs.readFileSync('dist/combat.js','utf8'),context);
   vm.runInContext(source, context);
   // Existing progression tests traverse real, uneventful three-step routes.
