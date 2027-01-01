@@ -1619,6 +1619,12 @@ button.party-member:is(:hover, :focus-visible) .ally-target-marker {
   display: block;
   font-size: 12px;
 }
+#importSave {
+  display: block;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+}
 #cloudHistory {
   display: block;
   max-width: 100%;

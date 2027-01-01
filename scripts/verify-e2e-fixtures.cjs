@@ -39,15 +39,25 @@ function assertResult(name,result,condition,message){
  if(!condition)throw new Error(`${message}\n${result.stdout||''}\n${result.stderr||''}`);
 }
 
-const expectedAbortPath=path.join(specDirectory,'known-external-font.spec.cjs');
-fs.writeFileSync(expectedAbortPath,`const {test,expect}=require(${JSON.stringify(fixturePath)});
-test('known external font abort stays isolated from the local app',async({page})=>{
+const cleanPath=path.join(specDirectory,'clean-start.spec.cjs');
+fs.writeFileSync(cleanPath,`const {test,expect}=require(${JSON.stringify(fixturePath)});
+test('the game starts without external requests or browser errors',async({page})=>{
  await page.goto('/');
  await expect(page.locator('html')).toHaveAttribute('data-game-ready','true');
 });
 `);
-const expectedAbort=runProbe('expected-font-abort',expectedAbortPath);
-assertResult('expected font abort',expectedAbort,expectedAbort.status===0,'Expected the known, deliberately aborted Google Fonts request to pass.');
+const clean=runProbe('clean-start',cleanPath);
+assertResult('clean start',clean,clean.status===0,'Expected a normal start to pass without external requests or browser errors.');
+
+const externalPath=path.join(specDirectory,'external-request.spec.cjs');
+fs.writeFileSync(externalPath,`const {test}=require(${JSON.stringify(fixturePath)});
+test('external requests fail diagnostics',async({page})=>{
+ await page.goto('/');
+ await page.evaluate(()=>fetch('https://external.invalid/qa-fixture-external-probe').catch(()=>{}));
+});
+`);
+const external=runProbe('external-request',externalPath);
+assertResult('external request',external,external.status!==0&&external.signal===null&&(external.stdout||'').includes('external-request')&&(external.stdout||'').includes('qa-fixture-external-probe'),'Expected an external request to make the child Playwright run fail.');
 
 const unknownErrorsPath=path.join(specDirectory,'unknown-browser-errors.spec.cjs');
 fs.writeFileSync(unknownErrorsPath,`const {test}=require(${JSON.stringify(fixturePath)});

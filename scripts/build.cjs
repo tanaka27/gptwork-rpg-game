@@ -140,10 +140,17 @@ validateDeliveryRules();
 assertImageMagickWebP();
 const npcPortraits = validateNpcPortraits();
 const assets = {};
+const googleFontsCss =
+  "@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600;700&display=swap');\n";
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name),
       name = '/' + path.relative('dist', file).split(path.sep).join('/');
+    // 同梱フォントはWorkerの容量上限に収まらないため、Sites版だけGoogle Fontsから読み込む。
+    if (name === '/fonts') {
+      assets['/fonts/fonts.css'] = { type: mime['.css'], body: googleFontsCss };
+      continue;
+    }
     if (entry.isDirectory()) {
       walk(file);
       continue;

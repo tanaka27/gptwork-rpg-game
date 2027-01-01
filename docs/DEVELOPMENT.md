@@ -11,9 +11,11 @@ npm ci
 npm run dev
 ```
 
+遊ぶときの `npm start`（`server/start.mjs`、ポート4180、利用者のデータ置き場のDB）とは分かれています。`npm start` も `PORT`・`RPG_DB_PATH` を受け付け、`RPG_NO_BROWSER=1` でブラウザを開かずに起動します。
+
 `npm run dev` は `server/dev.mjs` を起動し、`127.0.0.1:4173` でフロントとNode/SQLite APIを配信します。通常のSQLiteファイルは `.local/rpg.sqlite` です。必要な場合は `PORT` と `RPG_DB_PATH` でローカル値を指定できます。ゲーム定義や共通ロジックを変更したときは `npm run content:sync` で `dist/data.generated.js`、`dist/data/game.json`、`dist/shared/` を更新します。これらのファイルは生成物です。
 
-WorkerのビルドにはImageMagick 7とWebP delegateが必要です。`convert` と `identify` がPATH上にあることを確認してください。`npm ci` ではインストールされないOS依存ツールです。`npm run build` と `npm run package:site` は不足時に失敗します。開発サーバーはPNG原本をimage/png、WebP素材をimage/webpで配信します。WorkerビルドではPNG原本を変更せず、配信用バイトだけをWebPへ変換し、元と同じURLでimage/webpとして配信します。変換は原則lossless（画素は原本と同じ）です。表示に対して大きすぎる画像だけは、`scripts/image-delivery.cjs` の規則で配信用に縮小・非可逆圧縮します（背景2枚は品質80、初期4人の顔は320pxに縮小して品質85）。規則の対象のPNGがない場合、ビルドは失敗します。冒険者のWebP画像は512×768、1枚50 KiB以下、100枚合計3.5 MiB以下が必要です。ビルド後のWorker gzipは10 MiB未満でなければ失敗します。
+WorkerのビルドにはImageMagick 7とWebP delegateが必要です。`convert` と `identify` がPATH上にあることを確認してください。`npm ci` ではインストールされないOS依存ツールです。`npm run build` と `npm run package:site` は不足時に失敗します。開発サーバーはPNG原本をimage/png、WebP素材をimage/webpで配信します。WorkerビルドではPNG原本を変更せず、配信用バイトだけをWebPへ変換し、元と同じURLでimage/webpとして配信します。変換は原則lossless（画素は原本と同じ）です。表示に対して大きすぎる画像だけは、`scripts/image-delivery.cjs` の規則で配信用に縮小・非可逆圧縮します（背景2枚は品質80、初期4人の顔は320pxに縮小して品質85）。規則の対象のPNGがない場合、ビルドは失敗します。同梱フォント `dist/fonts/`（@fontsource-variableの文字範囲別WOFF2）はWorkerの容量上限に収まらないため、Workerビルドだけ `fonts/fonts.css` をGoogle Fontsの読み込みに置き換えます。冒険者のWebP画像は512×768、1枚50 KiB以下、100枚合計3.5 MiB以下が必要です。ビルド後のWorker gzipは10 MiB未満でなければ失敗します。
 
 Workerは埋め込み素材を `server/static-assets.mjs` で配信します。ビルド時に配信内容のハッシュをETagとして付け、`If-None-Match` が一致すれば304を返します。画像はURLに版の番号がないため `public, max-age=3600, stale-while-revalidate=86400`（1時間は再検証なし、その後1日は古い版を表示しながら裏で再検証）、HTML・JS・CSSは `no-cache`（毎回再検証し、変わっていなければ304）です。開発サーバーはETagを付けず、常に `no-cache` で全文を返します。画像を差し替えたあとは、閲覧中のブラウザで最大1時間ほど古い画像が出ることがあります。
 
@@ -75,6 +77,6 @@ npm run test:e2e -- --project=admin-mobile tests/e2e/backend.spec.cjs
 
 ## E2Eが失敗したとき
 
-`trace: retain-on-failure`、全テストで撮影するscreenshot（`screenshot:'on'`）、HTML reportを診断に使い、project・viewport・専用DB・seedや初期saveを確認して失敗を再現します。`tests/e2e/fixtures.cjs` は各contextのconsole error/pageerrorを検査し、現在のproject origin以外への通信を止めます。許可するconsole失敗は意図して止めるGoogle Fonts CSSの正確なrequestと、個別に宣言したオフラインAPI requestだけです。未知の `net::ERR_FAILED` を文字列だけで無視しません。`npm run qa:e2e-fixtures` はこの許可条件の正常系と、未知console/pageerrorを失敗にする負例を子Playwright runnerで確認し、証跡を `work/playwright-fixture-probe/` に保存します。
+`trace: retain-on-failure`、全テストで撮影するscreenshot（`screenshot:'on'`）、HTML reportを診断に使い、project・viewport・専用DB・seedや初期saveを確認して失敗を再現します。`tests/e2e/fixtures.cjs` は各contextのconsole error/pageerrorを検査し、現在のproject origin以外への通信を止めます。アプリは外部と通信しないため、外部へのrequestは失敗として扱います。許可するconsole失敗は、個別に宣言したオフラインAPI requestだけです。未知の `net::ERR_FAILED` を文字列だけで無視しません。`npm run qa:e2e-fixtures` は正常な起動と、外部request・未知console/pageerrorを失敗にする負例を子Playwright runnerで確認し、証跡を `work/playwright-fixture-probe/` に保存します。
 
 一部specには以前からの個別console/pageerror listenerも残っています。これらはケース内の補助診断です。合否を決めるのは共通fixtureで、個別listenerの広い `net::ERR_FAILED` 条件が未知エラーを許可することはありません。

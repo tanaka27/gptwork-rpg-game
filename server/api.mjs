@@ -40,7 +40,7 @@ export async function handleApi(request,env){
    const input=await body(request),errors=saveModule.validate(input.state,withJobs((await active(db)).data,seed));check(!errors.length,422,errors.join('\n'));check(Number.isSafeInteger(input.revision)&&input.revision>=0,400,'更新番号が不正です');const stamp=now(),serialized=JSON.stringify(input.state);
    let result;if(input.revision===0)result=await db.prepare('INSERT INTO saves(owner_id,state,revision,updated_at) VALUES (?,?,1,?) ON CONFLICT(owner_id) DO NOTHING').bind(owner,serialized,stamp).run();
    else{const results=await db.batch([db.prepare('INSERT INTO save_history(id,owner_id,state,revision,created_at) SELECT ?,owner_id,state,revision,? FROM saves WHERE owner_id=? AND revision=?').bind(crypto.randomUUID(),stamp,owner,input.revision),db.prepare('UPDATE saves SET state=?,revision=revision+1,updated_at=? WHERE owner_id=? AND revision=?').bind(serialized,stamp,owner,input.revision)]);result=results[1];}
-   check(result.meta.changes===1,409,'クラウドセーブが更新されています。読み直してから選択してください');return json({revision:input.revision+1,updatedAt:stamp});
+   check(result.meta.changes===1,409,'バックアップが更新されています。読み直してから選択してください');return json({revision:input.revision+1,updatedAt:stamp});
   }
   if(path==='/api/save/history'&&method==='GET')return json({history:(await db.prepare('SELECT id,revision,created_at FROM save_history WHERE owner_id=? ORDER BY created_at DESC LIMIT 20').bind(owner).all()).results});
   const history=path.match(/^\/api\/save\/history\/([a-zA-Z0-9_-]+)$/);

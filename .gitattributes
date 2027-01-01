@@ -1,0 +1,3 @@
+# どのOSでcloneしても改行をLFにそろえる（整形の確認とDBマイグレーションのハッシュを一致させるため）。
+* text=auto eol=lf
+*.bat text eol=crlf

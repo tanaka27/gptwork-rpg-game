@@ -18,9 +18,10 @@
   }
   async function refresh() {
     status.textContent = '読み込み中…';
+    $('localSaveInfo').textContent = summary(state);
+    $('exportSave').disabled = $('importSave').disabled = busy || roundActive;
     try {
       remote = await api('/api/save');
-      $('localSaveInfo').textContent = summary(state);
       $('remoteSaveInfo').textContent = summary(remote.state);
       $('restoreCloud').disabled = !remote.state || busy || roundActive;
       $('uploadCloud').disabled = busy || roundActive;
@@ -50,14 +51,14 @@
   $('closeCloud').onclick = () => dialog.close();
   $('uploadCloud').onclick = async () => {
     if (busy || roundActive || !remote) return;
-    if (remote.state && !confirm('現在の進行でクラウドセーブを更新しますか？ 更新前のクラウドセーブは履歴へ残します。'))
+    if (remote.state && !confirm('現在の進行でバックアップを更新しますか？ 更新前のバックアップは履歴へ残します。'))
       return;
     try {
       status.textContent = '保存中…';
       $('uploadCloud').disabled = true;
       await api('/api/save', { method: 'PUT', body: JSON.stringify({ state, revision: remote.revision }) });
       await refresh();
-      status.textContent = 'クラウドに保存しました。ブラウザ内の自動保存も残っています。';
+      status.textContent = 'バックアップに保存しました。ブラウザ内の自動保存も残っています。';
     } catch (error) {
       status.textContent = error.message + ' ローカルの進行は保持されています。';
       $('uploadCloud').disabled = false;
@@ -74,6 +75,43 @@
     GameStorage.write(saved);
     location.reload();
   }
+  // 書き出したファイルのほか、GET /api/save の応答（{state, revision, updatedAt}）を保存したファイルも読み込める。
+  function savedStateFrom(text) {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error('JSONファイルとして読み込めません。');
+    }
+    const saved = data?.state ?? data;
+    if (![1, 2].includes(saved?.v)) throw new Error('このゲームのセーブデータではありません。');
+    return saved;
+  }
+  $('exportSave').onclick = () => {
+    if (busy || roundActive) return;
+    const exportedAt = new Date().toISOString();
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify({ format: 'starlight-rpg-save', exportedAt, state })], { type: 'application/json' })
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'starlight-save-' + exportedAt.slice(0, 19).replace(/[-:]/g, '').replace('T', '-') + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.textContent = '現在の進行をファイルへ書き出しました。';
+  };
+  $('importSave').onchange = async () => {
+    const input = $('importSave'),
+      file = input.files[0];
+    if (!file) return;
+    try {
+      await restore(savedStateFrom(await file.text()));
+    } catch (error) {
+      status.textContent = error.message + ' 現在の進行は変更していません。';
+    } finally {
+      input.value = '';
+    }
+  };
   $('restoreCloud').onclick = () => restore(remote.state).catch(error => (status.textContent = error.message));
   $('restoreHistory').onclick = async () => {
     try {

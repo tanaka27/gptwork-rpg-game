@@ -42,7 +42,7 @@ test('管理画面で編集・検証・プレビュー・公開・旧版への�
 test('ローカルの進行をクラウドへ保存・復元し、復元前の進行を保持する',async({page})=>{
  await page.goto('/');await ready(page);await page.evaluate(()=>{const saved=JSON.parse(localStorage.getItem('starlight-rpg-v1'));saved.total=2;saved.questState={active:{id:'apprentice_hunt',acceptedAtTotal:1},completedIds:[]};saved.adventurerState.tick=12;saved.adventurerState.explorationProgress=2;saved.adventurerState.locations.adventurer_001='grove';localStorage.setItem('starlight-rpg-v1',JSON.stringify(saved));});await page.reload();await ready(page);const original=JSON.parse(await page.evaluate(()=>localStorage.getItem('starlight-rpg-v1')));
  await page.locator('.utility-menu summary').click();await page.locator('#cloudSave').click();await expect(page.locator('#uploadCloud')).toBeEnabled();
- await page.locator('#uploadCloud').click();await expect(page.locator('#cloudStatus')).toContainText('クラウドに保存しました');
+ await page.locator('#uploadCloud').click();await expect(page.locator('#cloudStatus')).toContainText('バックアップに保存しました');
  await page.locator('#closeCloud').click();await page.locator('.utility-menu summary').click();
  await page.evaluate(()=>{Math.random=()=>.99;});
  await page.locator('[data-screen="map"]').click();await page.locator('#regions [data-action="move:home"]').click();
@@ -54,7 +54,7 @@ test('ローカルの進行をクラウドへ保存・復元し、復元前の�
  expect(restored.questState).toEqual(original.questState,'cloud restore keeps the accepted quest and its progress baseline');
  expect(restored.adventurerState).toEqual(original.adventurerState,'cloud restore keeps the per-save NPC world and exploration progress');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('starlight-before-cloud-restore')).node)).toBe('home');
- await page.locator('.utility-menu summary').click();await page.locator('#cloudSave').click();await expect(page.locator('#uploadCloud')).toBeEnabled();await page.locator('#uploadCloud').click();await expect(page.locator('#cloudStatus')).toContainText('クラウドに保存しました');await expect(page.locator('#restoreHistory')).toBeEnabled();
+ await page.locator('.utility-menu summary').click();await page.locator('#cloudSave').click();await expect(page.locator('#uploadCloud')).toBeEnabled();await page.locator('#uploadCloud').click();await expect(page.locator('#cloudStatus')).toContainText('バックアップに保存しました');await expect(page.locator('#restoreHistory')).toBeEnabled();
  await page.screenshot({path:test.info().outputPath('cloud-save.png')});
 });
 
@@ -133,4 +133,33 @@ test('抽選ルールの変更前にクラウドへ保存した装備も、移�
  expect(restored.gold).toBe(4321);
  expect(restored.gear.find(e=>e.baseId==='star')).toMatchObject({rarity:'epic',bonusEffects:[{stat:'attack',amount:4},{stat:'speed',amount:3},{stat:'luck',amount:4}]});
  expect(await page.evaluate(()=>SaveRules.validate(state,GameData))).toEqual([]);
+});
+test('進行をファイルへ書き出し、別のブラウザ状態へ読み込む。不正なファイルでは進行を変えない',async({page},testInfo)=>{
+ const openDialog=async()=>{await page.locator('.utility-menu summary').click();await page.getByRole('button',{name:'セーブ管理'}).click();await expect(page.locator('#cloudDialog')).toBeVisible();};
+ const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('starlight-rpg-v1')));
+ const file=(name,body)=>({name,mimeType:'application/json',buffer:Buffer.from(typeof body==='string'?body:JSON.stringify(body))});
+ await page.goto('/');await ready(page);
+ await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('starlight-rpg-v1'));s.gold=777;localStorage.setItem('starlight-rpg-v1',JSON.stringify(s));});
+ await page.reload();await ready(page);await openDialog();
+ const downloadEvent=page.waitForEvent('download');await page.getByRole('button',{name:'ファイルへ書き出す'}).click();
+ const download=await downloadEvent;expect(download.suggestedFilename()).toMatch(/^starlight-save-\d{8}-\d{6}\.json$/);
+ const exported=JSON.parse(require('node:fs').readFileSync(await download.path(),'utf8'));
+ expect(exported).toMatchObject({format:'starlight-rpg-save',state:{v:2,gold:777}});
+ await expect(page.locator('#cloudStatus')).toContainText('書き出しました');
+ await page.screenshot({path:testInfo.outputPath('save-dialog.png')});
+ expect(await page.evaluate(()=>{const d=document.getElementById('cloudDialog');return d.scrollWidth<=d.clientWidth&&document.documentElement.scrollWidth<=innerWidth;})).toBe(true);
+ // 新しい状態から読み込む。
+ await page.evaluate(()=>localStorage.removeItem('starlight-rpg-v1'));await page.reload();await ready(page);
+ const fresh=await stored();expect(fresh.gold).not.toBe(777);
+ await openDialog();const input=page.getByLabel('ファイルから読み込む');
+ for(const [body,message] of [['{','JSONファイルとして'],[{hello:1},'セーブデータではありません'],[null,'セーブデータではありません'],[{...exported,state:{...exported.state,gold:-1}},'現在の進行は変更していません']]){
+  await input.setInputFiles(file('bad.json',body===null?'null':body));await expect(page.locator('#cloudStatus')).toContainText(message);expect(await stored()).toEqual(fresh);
+ }
+ await Promise.all([page.waitForEvent('load'),input.setInputFiles(file('save.json',exported))]);await ready(page);
+ expect((await stored()).gold).toBe(777);
+ expect((await page.evaluate(()=>JSON.parse(localStorage.getItem('starlight-before-cloud-restore')))).gold).toBe(fresh.gold);
+ // Sites版の /api/save を保存したファイルも同じ操作で読み込める。
+ await page.reload();await ready(page);await openDialog();
+ await Promise.all([page.waitForEvent('load'),input.setInputFiles(file('save',{state:{...exported.state,gold:888},revision:3,updatedAt:new Date().toISOString()}))]);await ready(page);
+ expect((await stored()).gold).toBe(888);
 });

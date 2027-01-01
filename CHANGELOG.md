@@ -7,7 +7,14 @@
 - 反映（push・デプロイ）は完了した事実を書きます。デプロイIDはデプロイ後に分かるため、反映記録だけのcommitで追記して構いません（このcommitは再デプロイ不要。[反映手順](docs/RELEASE.md)）。
 - 記録が10件または8KBを超えたら、古い日付の記録をまとめて新しいファイル `docs/history/YYYY-MM-DD-to-MM-DD-changelog.md`（移す記録の最初と最後の日付）へ移し、下の行と[文書索引](docs/README.md)の履歴表にリンクを足します。既存の履歴ファイルには追記しません。
 
-2026-11-19の前半の記録は[2026-11-19の変更履歴（前半）](docs/history/2026-11-19-to-11-19-changelog.md)、[2026-11-19の変更履歴（段階2・3）](docs/history/2026-11-19-to-11-19-gear-changelog.md)、[2026-11-19の変更履歴（段階4・5と戦闘メッセージ）](docs/history/2026-11-19-to-11-19-stage4-5-changelog.md)に、2026-11-14〜11-18の記録は[2026-11-14〜11-18の変更履歴](docs/history/2026-11-14-to-11-18-changelog.md)に、2026-11-13の記録は[2026-11-13の変更履歴](docs/history/2026-11-13-to-11-13-changelog.md)に、2026-11-11〜11-12の記録は[2026-11-11〜11-12の変更履歴](docs/history/2026-11-11-to-11-12-changelog.md)と[2026-11-11の変更履歴](docs/history/2026-11-11-to-11-11-changelog.md)に、2026-11-10以前の記録は[2026-11-04〜11-10の変更履歴](docs/history/2026-11-04-to-11-10-changelog.md)（大きいので通常の作業では開かない）にあります。
+2026-11-19の後半（5段階化・配信画像・キャッシュ・年齢と性別）の記録は[2026-11-19の変更履歴（後半）](docs/history/2026-11-19-to-11-19-assets-demographics-changelog.md)、前半の記録は[2026-11-19の変更履歴（前半）](docs/history/2026-11-19-to-11-19-changelog.md)、[2026-11-19の変更履歴（段階2・3）](docs/history/2026-11-19-to-11-19-gear-changelog.md)、[2026-11-19の変更履歴（段階4・5と戦闘メッセージ）](docs/history/2026-11-19-to-11-19-stage4-5-changelog.md)に、2026-11-14〜11-18の記録は[2026-11-14〜11-18の変更履歴](docs/history/2026-11-14-to-11-18-changelog.md)に、2026-11-13の記録は[2026-11-13の変更履歴](docs/history/2026-11-13-to-11-13-changelog.md)に、2026-11-11〜11-12の記録は[2026-11-11〜11-12の変更履歴](docs/history/2026-11-11-to-11-12-changelog.md)と[2026-11-11の変更履歴](docs/history/2026-11-11-to-11-11-changelog.md)に、2026-11-10以前の記録は[2026-11-04〜11-10の変更履歴](docs/history/2026-11-04-to-11-10-changelog.md)（大きいので通常の作業では開かない）にあります。
+
+## 2027-01-01 — PCだけで動く版（Node.js + SQLite）
+
+- `start-windows.bat` / `start-mac.command` / `npm start` でサーバーとブラウザを起動し、Sitesなしで遊べるようにした。外部のnpmパッケージは不要で、フォントも同梱してオフラインで動く（[設計書](docs/history/plans/2027-01-01-local-pc.md)）。
+- 「クラウドセーブ」を「セーブ管理」へ改め、ファイルへの書き出し・読み込みを追加。Sites版の `/api/save` の応答も読み込める。セーブ形式・公開定義・DB schemaは変更なし。
+- `npm test` と全E2E 152件（PC/スマホ相当幅）に成功。スクリーンショットを目視。Windows・macOSの実機での起動は未確認。
+- GitHub `main` へpush。Sitesは未反映（移行に再デプロイは不要）。
 
 ## 2026-11-20 — 鍛冶屋での装備購入
 
@@ -22,37 +29,3 @@
 - レシピは固定ルール `shared/crafting.js`。セーブ形式・公開定義・DB schemaは変更なし。
 - `npm test`（作製のロジックテスト追加）と全E2E（PC/スマホ相当幅、鍛冶屋のspec追加）に成功。スクリーンショットを目視。iOS/Android実機は未確認。
 - GitHub `f9ed489` を反映。Sitesソース `9486bfa`、version 71、deployment `appgdep_6b0066ee9d78819183af4f4010c0b0f9` 成功。
-
-## 2026-11-19 — キャラクターの年齢・性別
-
-- 初期仲間4人と酒場のNPC冒険者100人に、既存画像に基づく架空の年齢と性別を設定。仲間詳細・戦闘ステータス詳細・酒場NPC詳細では名前の下に表示（[設計書](docs/history/plans/2026-11-19-character-demographics.md)）。
-- 旧定義・戦闘snapshotの不足属性を読み込み時に補い、有効な明示値とセーブ済みの進行を保持。セーブ形式・DB schemaは変更なし。
-- `npm test` とPC / mobileの対象E2E 14件に成功。スクリーンショットを目視し、表示とmobile幅を確認。iOS / Android実機は未確認。
-- GitHub `59ed303` を反映。Sitesソース `d156c47`、version 70、deployment `appgdep_6afeaa2cb60c81918a8ac6c5b4169d4a` 成功。
-
-## 2026-11-19 — 静的素材のキャッシュ（ETagと304）
-
-- Workerが配信する素材にETagを付け、変わっていなければ304を返すよう変更。画像は1時間キャッシュ（その後1日は裏で再検証）、HTML・JS・CSSは毎回再検証して変更がなければ本文を送らない（[設計書](docs/history/plans/2026-11-19-asset-cache.md)）。
-- 組み立てたWorkerで2回目の読み込みを確認し、コード15件は304、画像はリクエストなし。Sites本番でのヘッダーは未確認。
-- `npm test`・Worker素材検査（ImageMagick 6での一時実行）・管理画面のE2E成功。iOS/Android実機は未確認。
-- GitHubの `main` へpush済み。Sitesは未反映。
-
-## 2026-11-19 — 配信画像の軽量化（元画像は変更しない）
-
-- 起動時の背景の先読みをやめ、本番ビルドで背景2枚を品質80のWebP、初期4人の顔を320pxのWebPに変換して配信するよう変更。元画像・URL・ゲームのコードは変更なし（[設計書](docs/history/plans/2026-11-19-image-delivery.md)）。
-- 本番の起動時の画像取得は約5.8MB→約0.5MB、Worker gzipは9.0MB→3.7MBの見込み。ImageMagick 7での最終確認はCodexの公開時のビルドで行う。
-- `npm test`・全E2E 144件（PC/スマホ相当幅）・Worker画像検査（ImageMagick 6での一時実行）成功。iOS/Android実機は未確認。
-- GitHubの `main` へpush済み。Sitesは未反映。
-
-## 2026-11-19 — 装備の抽選での不正な乱数の検出
-
-- 装備の抽選に渡す乱数が0以上1未満の数値でなければ、不正な個体を作らずにその場でエラーにするよう変更。テストで乱数が尽きたとき、黙ってコモンに戻る代わりに原因が分かる（[設計書](docs/history/plans/2026-11-19-gear-roll-random-guard.md)）。通常のゲームの挙動とセーブ形式は変更なし。
-- `npm test` と全E2E 144件（PC/スマホ相当幅）成功。iOS/Android実機は未確認。
-- GitHub `c007a5c` までを反映。Sitesソース `e4659e9`、version 69、deployment `appgdep_6afe9ac9eb6881919ea4c54ea2f5bcc4` 成功。
-
-## 2026-11-19 — 装備レアリティの5段階化（エピックの追加）
-
-- 装備にエピックを加え、ドロップの確率をコモン50%・アンコモン30%・レア12.5%・エピック5%・レジェンダリー2.5%に変更。追加効果はエピック3つ・レジェンダリー4つで、倍率の幅も全体に引き上げた（[設計書](docs/history/plans/2026-11-19-five-gear-rarities.md)）。
-- 旧ルールで拾ったレジェンダリー（追加効果3つ）は読み込み時にエピックへ、抽選値は今の範囲へ補正。4段階の旧公開定義には5段階の抽選ルールを補い、クラウドの復元も同じ移行を通す。セーブ形式は変更なし。
-- `npm test` と全E2E 144件（PC/スマホ相当幅）成功。iOS/Android実機は未確認。
-- GitHub `c007a5c` までを反映。Sitesソース `e4659e9`、version 69、deployment `appgdep_6afe9ac9eb6881919ea4c54ea2f5bcc4` 成功。
